@@ -7,9 +7,13 @@ export function useDisappearing(socket: Socket | null | undefined, otherUserId?:
   useEffect(() => {
     setSeconds(0);
     if (!socket || !otherUserId) return;
+    let current = true; // ignore a late answer for a chat we already left
     socket.emit('getTimer', { receiver: otherUserId }, (res: { ok: boolean; seconds?: number }) => {
-      if (res?.ok) setSeconds(res.seconds ?? 0);
+      if (current && res?.ok) setSeconds(res.seconds ?? 0);
     });
+    return () => {
+      current = false;
+    };
   }, [socket, otherUserId]);
 
   useEffect(() => {

@@ -5,8 +5,9 @@ import App from './App.tsx'
 import '@fontsource-variable/inter'
 import '@fontsource/poppins/700.css'
 import './index.css'
-import {  RouterProvider, createBrowserRouter, Navigate } from 'react-router-dom';
+import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import LoginPage from './pages/LoginPage.tsx';
+import { WelcomePage } from './pages/WelcomePage.tsx';
 import { PrivateRoute } from './lib/PrivateRoute.tsx';
 import { RegisterPage } from './pages/RegisterPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
@@ -21,14 +22,9 @@ const router = createBrowserRouter([
 
     children: [
       {
-        path: '/',
-        element: 
-        <PrivateRoute>
-          <Navigate to={'/homepage'}/>
-        </PrivateRoute>
-
+        index: true,
+        element: <WelcomePage />
       },
-       
       {
         path: 'login',
         element: <LoginPage />

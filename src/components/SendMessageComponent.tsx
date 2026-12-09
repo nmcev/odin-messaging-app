@@ -1,10 +1,11 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { UserContext } from '../context/UserContext';
 import { AuthContext } from '../context/AuthContext';
 import { Socket } from 'socket.io-client';
 import attachIcon from '../assets/attach.svg';
 import { Message } from '../types/Message';
 import { useDisappearing } from '../hooks/useDisappearing';
+import { IMAGE_ACCEPT, prepareForUpload, useObjectUrl } from '../utils/image';
 import { MAX_MESSAGE_LENGTH, createClientId } from '../utils/message';
 
 interface SendMessageComponentProps {
@@ -46,16 +47,13 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
   const [locationError, setLocationError] = useState<string | null>(null);
   const { seconds, setTimer } = useDisappearing(socket, chattingWith?._id);
 
-  // one object URL per picked file, released when it changes or the dialog closes
-  const previewUrl = useMemo(
-    () => (selectedImage ? URL.createObjectURL(selectedImage) : null),
-    [selectedImage]
-  );
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  const [preparing, setPreparing] = useState(false);
+  const [canPreview, setCanPreview] = useState(true);
+  // the picked photo's pixel size, sent with the message (unknown for an unconverted HEIC)
+  const [imageSize, setImageSize] = useState<{ width?: number; height?: number }>({});
+  // bumped on every pick and on Cancel, so a conversion that finishes late is ignored
+  const pickId = useRef(0);
+  const previewUrl = useObjectUrl(canPreview ? selectedImage : null);
 
   // Shared by text, image and location: show the message right away, move the chat to the
   // top of the list (adding it if this is a new conversation), then swap in the server's saved
@@ -120,7 +118,6 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
       });
   };
 
-  // handle sending message
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const text = message.trim();
@@ -129,18 +126,39 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
     setMessage('');
   };
 
-  // handle image selection
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     // reset so picking the same file again (after Cancel) still fires onChange
     e.target.value = '';
-    if (file) {
-      setUploadError(null);
-      setSelectedImage(file);
+    if (!file) return;
+
+    const id = ++pickId.current;
+    setUploadError(null);
+    setSelectedImage(null);
+    setPreparing(true);
+    try {
+      // converts HEIC and shrinks big photos, so the preview works and the upload is quick
+      const prepared = await prepareForUpload(file, 1600);
+      if (id === pickId.current) {
+        setCanPreview(prepared.canPreview);
+        setImageSize({ width: prepared.width, height: prepared.height });
+        setSelectedImage(prepared.file);
+      }
+    } catch (error) {
+      console.error('Image processing error:', error);
+      if (id === pickId.current) setUploadError('This image could not be opened. Try a JPEG or PNG.');
+    } finally {
+      if (id === pickId.current) setPreparing(false);
     }
   };
 
-  // handle sending image
+  const closeImageDialog = () => {
+    pickId.current++;
+    setPreparing(false);
+    setSelectedImage(null);
+    setUploadError(null);
+  };
+
   const handleSendImage = async () => {
     if (!selectedImage || !chattingWith || uploading) return;
 
@@ -164,7 +182,7 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
       }
 
       const { url } = await response.json();
-      sendDirectMessage({ type: 'image', content: url }, 'Image');
+      sendDirectMessage({ type: 'image', content: url, ...imageSize }, 'Image');
       setSelectedImage(null);
     } catch (error) {
       console.error('Image upload error:', error);
@@ -242,7 +260,6 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
         }}
       />
 
-      {/* Input to send image */}
       <label htmlFor="image" className="cursor-pointer shrink-0 p-1">
         <img src={attachIcon} alt="image" className="w-7 h-7 md:w-8 md:h-8" />
         <input
@@ -250,37 +267,49 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
           type="file"
           onChange={handleImageChange}
           className="hidden"
-          accept="image/*"
+          accept={IMAGE_ACCEPT}
         />
       </label>
 
 
-      {/* image dialog to preview image */}
-      {selectedImage && (
-        <dialog className="fixed inset-0 flex items-center justify-center backdrop-blur-sm backdrop-brightness-75 backdrop-opacity-75 backdrop-saturate-150" >
-        <div className="bg-[#2b2b2b] rounded-2xl p-4 sm:p-8 mx-4 max-w-[calc(100vw-2rem)]">
-            <img
-              src={previewUrl ?? undefined}
-              alt="preview"
-              className="w-full max-w-64 sm:w-64 aspect-square object-cover rounded-lg mb-4 border-white  border-2"
-            />
+      {(selectedImage || preparing || uploadError) && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Send image"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+        >
+        {/* a plain overlay, not <dialog>: an unopened <dialog> keeps the browser's default
+            box styles and has no z-index, so maps and other bubbles could cover it */}
+        <div className="bg-[#2b2b2b] rounded-2xl p-4 sm:p-8 w-full max-w-sm">
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt="preview"
+                className="block mx-auto max-w-full max-h-[55vh] object-contain rounded-lg mb-4 border-white border-2"
+              />
+            ) : (
+              <div className="w-full aspect-square rounded-lg mb-4 border-white border-2 flex items-center justify-center text-center p-4 text-gray-300 text-sm">
+                {preparing ? 'Preparing image…' : selectedImage ? 'No preview, but the photo will still be sent' : 'No preview'}
+              </div>
+            )}
             {uploadError && <p className="text-red-400 text-sm mb-3">{uploadError}</p>}
             <button
               onClick={handleSendImage}
-              disabled={uploading}
+              disabled={uploading || !selectedImage}
               className="bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {uploading ? 'Sending…' : 'Send Image'}
             </button>
             <button
-              onClick={() => setSelectedImage(null)}
+              onClick={closeImageDialog}
               disabled={uploading}
               className="bg-gray-300 text-gray-700 py-2 px-4 rounded-lg ml-4 hover:bg-gray-400 disabled:opacity-60"
             >
               Cancel
             </button>
           </div>
-        </dialog>
+        </div>
       )}
 
       <select
@@ -291,9 +320,10 @@ export const SendMessageComponent: React.FC<SendMessageComponentProps> = ({
 >
         <option value={0}>🕐 Off</option>
         <option value={15}>🕐 15s</option>
-  <option value={60}>🕐 1m</option>
-  <option value={300}>🕐 5m</option>
-  <option value={600}>🕐 10m</option>
+        <option value={60}>🕐 1m</option>
+        <option value={3600}>🕐 1h</option>
+        <option value={86400}>🕐 1 day</option>
+        <option value={604800}>🕐 1 week</option>
 </select>
 
       {locationError && (

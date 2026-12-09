@@ -12,6 +12,8 @@ interface GlobalMessage {
   content: string;
   sender: Sender;
   sendAt: string;
+  width?: number; // image size, see types/Message.ts
+  height?: number;
 }
 
 interface Sender {

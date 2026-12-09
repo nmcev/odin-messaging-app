@@ -14,7 +14,7 @@ interface User {
 interface UserStatusProps {
     onlineUsers: User[];
     offlineUsers: User[];
-    results: User[];
+    results: User[] | null; // null when not searching
     activeChatId: string | null;
     onToggleChat: (user: User) => void;
 }
@@ -34,8 +34,7 @@ export const UserStatus: React.FC<UserStatusProps> = (
   return (
 
 <>
-    {/* Display online users */}
-    {onlineUsers.length > 0 && !results.length && (
+    {onlineUsers.length > 0 && !results && (
         <>
           <div className='border-b-[1px] border-gray-300 dark:border-gray-600 mx-4 mt-5'>
             <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200 poppins-bold'>Online Users</h2>
@@ -44,8 +43,7 @@ export const UserStatus: React.FC<UserStatusProps> = (
         </>
       )}
   
-      {/* Display offline users */}
-      {offlineUsers.length > 0 && !results.length && (
+      {offlineUsers.length > 0 && !results && (
         <>
           <div className='border-b-[1px] border-gray-300 dark:border-gray-600 mx-4 mt-5'>
             <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200 poppins-bold'>Offline Users</h2>

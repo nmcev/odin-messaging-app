@@ -4,6 +4,7 @@ import { UserContext } from '../context/UserContext';
 import { useNavigate } from 'react-router-dom';
 import { BackButton } from '../components/BackButton';
 import { avatarProps } from '../utils/avatar';
+import { avatarUrl } from '../utils/message';
 
 interface UserPageProps {
     username: string | undefined
@@ -94,7 +95,7 @@ export const UserPage: React.FC<UserPageProps>= ({ username }) => {
       <div className="flex flex-col items-center ">
         <div className="w-32 h-32 rounded-full relative border-4 border-orange-500 shadow-lg ">
           <img
-            src={user.user.profilePic}
+            src={avatarUrl(user.user.profilePic, true)}
             alt="profile"
             {...avatarProps}
             className="w-full h-full object-cover rounded-full"

@@ -77,14 +77,14 @@ export const RegisterPage: React.FC = () => {
       {/* Phones: orange brand band above the form */}
       <div className="relative md:hidden overflow-hidden bg-gradient-to-br from-[#ffb74d] via-[#ff9800] to-[#ef6c00] text-white px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
         <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-white/10" />
-        <BrandMark className="relative [&_img]:brightness-0 [&_img]:invert" />
+        <BrandMark linkTo="/" className="relative [&_img]:brightness-0 [&_img]:invert" />
         <p className="relative mt-4 poppins-bold text-2xl leading-tight">Meet new people.<br />Chat in real time.</p>
       </div>
 
       {/* Form: same side as the login form on desktop; on phones a sheet overlapping the band */}
       <section className="relative -mt-6 md:mt-0 flex flex-1 items-start md:items-center justify-center rounded-t-3xl md:rounded-none bg-gray-50 dark:bg-[#202224] px-6 pt-8 pb-10 sm:px-10 md:py-10">
         <div className="w-full max-w-sm">
-          <BrandMark className="hidden md:flex mb-12 text-gray-900 dark:text-white" />
+          <BrandMark linkTo="/" className="hidden md:flex mb-12 text-gray-900 dark:text-white" />
 
           <h1 className="poppins-bold text-3xl sm:text-4xl">Create your account</h1>
           <p className="mt-2 text-gray-600 dark:text-gray-400">It's free and takes less than a minute.</p>

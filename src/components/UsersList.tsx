@@ -1,6 +1,7 @@
 import React from 'react';
-import { lastMessagePreview } from '../utils/message';
+import { lastMessagePreview, avatarUrl } from '../utils/message';
 import { avatarProps } from '../utils/avatar';
+import { displayTime } from '../utils/time';
 
 interface User {
     username: string;
@@ -27,9 +28,7 @@ export const UsersList: React.FC<UsersListProps> = ({ users, activeChatId, onTog
         const hoursDiff = diff / (1000 * 60 * 60);
 
         if (hoursDiff < 24) {
-            const hours = date.getHours().toString().padStart(2, '0');
-            const minutes = date.getMinutes().toString().padStart(2, '0');
-            return `${hours}:${minutes}`;
+            return displayTime(timestamp); // same format as the message bubbles
         } else {
             const day = date.getDate().toString().padStart(2, '0');
             const month = (date.getMonth() + 1).toString().padStart(2, '0');
@@ -48,7 +47,7 @@ export const UsersList: React.FC<UsersListProps> = ({ users, activeChatId, onTog
                         title={data._id === activeChatId ? 'Click to close this chat' : undefined}
                         onClick={() => onToggleChat(data)}>
                         <div className="w-12 h-12 flex-shrink-0">
-                            <img className="rounded-full w-full h-full object-cover" src={data.profilePic} alt="user avatar" {...avatarProps} />
+                            <img className="rounded-full w-full h-full object-cover" src={avatarUrl(data.profilePic)} alt="user avatar" {...avatarProps} />
                         </div>
                         <div className="ml-3 flex justify-between gap-2 min-w-0 flex-1 items-center">
                             <div className="flex justify-center flex-col min-w-0">

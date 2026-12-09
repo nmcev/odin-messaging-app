@@ -3,6 +3,7 @@ import { UserContext } from '../context/UserContext'
 import { useNavigate } from 'react-router-dom';
 import globalIcon from '../assets/global.svg';
 import { avatarProps } from '../utils/avatar';
+import { avatarUrl } from '../utils/message';
 
 interface ChatHeaderProps {
     isGlobal?: boolean;
@@ -37,7 +38,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({ isGlobal = false, onBack
         <div className='flex items-center cursor-pointer min-w-0' onClick={() => navigate(`/user/${chattingWith.username}`)} >
             <div className='relative w-10 h-10 md:w-12 md:h-12 shrink-0'>
             <img
-                src={chattingWith.profilePic}
+                src={avatarUrl(chattingWith.profilePic)}
                 alt='profile'
                 {...avatarProps}
                 className='w-full h-full object-cover rounded-full'

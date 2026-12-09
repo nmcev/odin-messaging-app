@@ -4,12 +4,16 @@ import { AuthContext } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { avatarProps } from '../utils/avatar';
 import { ChatImage } from './ChatImage';
-import { isImageUrl } from '../utils/message';
+import { displayTime } from '../utils/time';
+import { isImageUrl, avatarUrl } from '../utils/message';
+import { useStickToBottom } from '../hooks/useStickToBottom';
 
 interface GlobalMessage {
   content: string;
   sender: Sender;
   sendAt: string;
+  width?: number;
+  height?: number;
 }
 
 interface Sender {
@@ -26,11 +30,9 @@ export const DisplayGlobalMessages = () => {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [globalMessages]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // start at the newest message and stay there while photos load
+  useStickToBottom(chatContainerRef, contentRef, [globalMessages]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -55,15 +57,6 @@ export const DisplayGlobalMessages = () => {
     );
   }
 
-  function displayTime(timestamp: string): string {
-    const date = new Date(timestamp);
-    const hours = date.getHours();
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    const formattedHours = (hours % 12 || 12).toString().padStart(2, '0');
-    return `${formattedHours}:${minutes} ${ampm}`;
-  }
-
   function displayDate(timestamp: string): string {
     const date = new Date(timestamp);
     const day = date.getDate().toString().padStart(2, '0');
@@ -75,6 +68,7 @@ export const DisplayGlobalMessages = () => {
 
   return (
     <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col px-3 py-4 md:px-10 lg:px-20' ref={chatContainerRef}>
+      <div ref={contentRef} className='flex-1 flex flex-col'>
       {globalMessages.map((msg: GlobalMessage, index: number) => {
         const messageDate = displayDate(msg.sendAt);
         const showDate = messageDate !== lastDisplayDate;
@@ -101,7 +95,7 @@ export const DisplayGlobalMessages = () => {
             >
               <div className='w-8 h-8 md:w-10 md:h-10 shrink-0 self-end'>
                 <img
-                  src={msg.sender._id === currentUser.user._id ? currentUser?.user.profilePic : msg.sender.profilePic}
+                  src={avatarUrl(msg.sender._id === currentUser.user._id ? currentUser?.user.profilePic : msg.sender.profilePic)}
                   alt='profile'
                   {...avatarProps}
                   className='w-full h-full object-cover rounded-full cursor-pointer'
@@ -120,7 +114,7 @@ export const DisplayGlobalMessages = () => {
                 </p>
                 {isImageUrl(msg.content) ? (
                   <>
-                 <ChatImage src={msg.content} onOpen={setSelectedImage} />
+                 <ChatImage src={msg.content} width={msg.width} height={msg.height} onOpen={setSelectedImage} />
                     <p className='text-xs text-gray-500 dark:text-white mt-1'>
                       {msg.sendAt && displayTime(msg.sendAt)}
                     </p>
@@ -136,6 +130,7 @@ export const DisplayGlobalMessages = () => {
           </React.Fragment>
         );
       })}
+      </div>
       {selectedImage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4">
           <div className="relative">

@@ -2,9 +2,11 @@ import React, { Suspense, lazy, memo, useContext, useEffect, useMemo, useRef, us
 import { UserContext } from '../context/UserContext';
 import { AuthContext } from '../context/AuthContext';
 import { Message } from '../types/Message';
-import { isImageUrl, toExpiredPlaceholder } from '../utils/message';
+import { isImageUrl, toExpiredPlaceholder, avatarUrl } from '../utils/message';
 import { avatarProps } from '../utils/avatar';
 import { ChatImage } from './ChatImage';
+import { displayTime } from '../utils/time';
+import { useStickToBottom } from '../hooks/useStickToBottom';
 
 // Leaflet only loads when the first location message is rendered
 const LocationCard = lazy(() =>
@@ -12,15 +14,6 @@ const LocationCard = lazy(() =>
 );
 
 
-
-function displayTime(timestamp: string): string {
-  const date = new Date(timestamp);
-  const hours = date.getHours();
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  const formattedHours = (hours % 12 || 12).toString().padStart(2, '0');
-  return `${formattedHours}:${minutes} ${ampm}`;
-}
 
 function displayDate(timestamp: string): string {
   const date = new Date(timestamp);
@@ -60,7 +53,7 @@ function MessageBubbleBase({ msg, isMine, senderName, avatar, onImageClick }: Me
     <div className={`flex gap-2 ${isMine ? 'flex-row-reverse' : 'flex-row'} items-center mb-4`}>
       <div className="w-8 h-8 md:w-10 md:h-10 shrink-0 self-end">
         <img
-          src={avatar}
+          src={avatarUrl(avatar)}
           alt="profile"
           {...avatarProps}
           loading="lazy"
@@ -85,7 +78,7 @@ function MessageBubbleBase({ msg, isMine, senderName, avatar, onImageClick }: Me
         )}
 
         {kind === 'image' && (
-          <ChatImage src={msg.content} onOpen={onImageClick} />
+          <ChatImage src={msg.content} width={msg.width} height={msg.height} onOpen={onImageClick} />
         )}
 
         {kind === 'text' && (
@@ -154,11 +147,10 @@ const display = useMemo(
     ),
   [list, now]
   );
-  // scroll to the bottom when the conversation or its messages change
-  useEffect(() => {
-    const el = chatContainerRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [list, chattingWith?._id]);
+  // start at the newest message when the conversation or its messages change,
+  // and stay there while photos and maps load
+  const contentRef = useRef<HTMLDivElement>(null);
+  useStickToBottom(chatContainerRef, contentRef, [list, chattingWith?._id]);
 
   // only listen for Escape while the image modal is open
   useEffect(() => {
@@ -177,6 +169,7 @@ const display = useMemo(
       className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col px-3 py-4 md:px-10 lg:px-20"
       ref={chatContainerRef}
     >
+      <div ref={contentRef} className="flex-1 flex flex-col">
       {display && display.length > 0 ? (
         display.map((msg, index) => {
           const showDate =
@@ -205,6 +198,7 @@ const display = useMemo(
       ) : (
         <EmptyState />
       )}
+      </div>
 
       {selectedImage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75 p-4">

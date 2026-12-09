@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 // Shared building blocks for the login and register forms.
 
@@ -132,17 +133,26 @@ export const SubmitButton: React.FC<SubmitButtonProps> = ({ loading, label, load
   </button>
 );
 
-export const BrandMark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div className={`flex items-center gap-2 ${className}`}>
-    <img src="/chat.svg" alt="" className="w-8 h-8" />
-    <span className="poppins-bold text-2xl">TalkMate</span>
-  </div>
-);
+export const BrandMark: React.FC<{ className?: string; linkTo?: string }> = ({ className = '', linkTo }) => {
+  const content = (
+    <>
+      <img src="/chat.svg" alt="" className="w-8 h-8" />
+      <span className="poppins-bold text-2xl">TalkMate</span>
+    </>
+  );
+  return linkTo ? (
+    <Link to={linkTo} className={`flex w-fit items-center gap-2 rounded-lg hover:opacity-80 transition ${className}`}>
+      {content}
+    </Link>
+  ) : (
+    <div className={`flex items-center gap-2 ${className}`}>{content}</div>
+  );
+};
 
 interface AuthShowcaseProps {
   title: string;
   subtitle: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 // Right-hand panel shared by login and register on desktop, so both pages share one look
@@ -155,6 +165,6 @@ export const AuthShowcase: React.FC<AuthShowcaseProps> = ({ title, subtitle, chi
       <h2 className="poppins-bold text-3xl lg:text-4xl text-white [text-wrap:balance]">{title}</h2>
       <p className="mt-3 text-gray-400 [text-wrap:balance]">{subtitle}</p>
     </div>
-    <div className="relative w-full flex flex-col items-center">{children}</div>
+    {children && <div className="relative w-full flex flex-col items-center">{children}</div>}
   </aside>
 );

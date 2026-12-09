@@ -6,6 +6,9 @@ export interface Message {
   receiver: string;
   sendAt: string;
   location?: { lat: number; lng: number };
+  // pixel size of an image message, so the chat can reserve its space before it loads
+  width?: number;
+  height?: number;
   expiresAt?: string;
   readAt?: string; // set once the receiver has opened the chat
   clientId?: string;

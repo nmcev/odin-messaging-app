@@ -12,7 +12,8 @@ interface User {
 }
 
 interface SearchBarProps {
-  setResults: (results: User[]) => void;
+  // null = the search box is empty (show the normal lists); [] = nothing matched
+  setResults: (results: User[] | null) => void;
 }
 
 const SearchBar: React.FC<SearchBarProps> = ({ setResults }) => {
@@ -22,7 +23,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ setResults }) => {
   useEffect(() => {
     const trimmed = query.trim();
     if (!trimmed) {
-      setResults([]);
+      setResults(null);
       return;
     }
 

@@ -3,7 +3,6 @@
 @tailwind base;
 
 /* Scrollbar Styling */
-/* variables */
 :root {
   --primary: #747474;
   --secondary: #96969683;

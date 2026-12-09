@@ -236,7 +236,7 @@ const validateToken = useCallback(async () => {
         setToken(null);
         setIsValid(false);
         clearSessionData();
-        navigate('/login');
+        navigate('/');
       }
     };
     

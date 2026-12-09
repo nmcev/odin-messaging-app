@@ -51,7 +51,8 @@ const API_URL: string = import.meta.env.VITE_API_URL;
 export const HomePage: React.FC = () => {
   const [message, setMessage] = useState<string>('');
   const [globalMessage, setGlobalMessage] = useState<string>('');
-  const [results, setResults] = useState<User[]>([]);
+  // null while the search box is empty; an empty list means the search found nobody
+  const [results, setResults] = useState<User[] | null>(null);
   const [users, setUsers] = useState<User[]>([]);
 
   const authContext = useContext(AuthContext)!;
@@ -112,7 +113,6 @@ export const HomePage: React.FC = () => {
       prev.map((u) => (u._id === partnerId ? { ...u, unreadCount: update(u.unreadCount ?? 0) } : u))
     );
 
-    // socket connection
     useEffect(() => {
       const newSocket = io(API_URL, { auth: { token: authContext.token } });
     
@@ -251,7 +251,6 @@ export const HomePage: React.FC = () => {
     return () => document.removeEventListener('visibilitychange', markRead);
   }, [socket, activeChatId]);
 
-// fetch messages
   useEffect(() => {
     const fetchMessages = async () => {
       try {
@@ -279,7 +278,6 @@ export const HomePage: React.FC = () => {
   }, [authContext.token, chattingWith, setMessages]);
 
 
-  // fetch global messages
   useEffect(() => {
     const fetchGlobalMessages = async () => {
 
@@ -335,7 +333,7 @@ export const HomePage: React.FC = () => {
   const handleSelectSearchResult = (user: User) => {
     setOpenGlobalChat(false);
     setChattingWith(user);
-    setResults([]);
+    setResults(null);
     setSearchKey((k) => k + 1);
   };
 
@@ -430,7 +428,7 @@ export const HomePage: React.FC = () => {
 
           {isChatsOpen ? (
             <>
-              {results.length === 0 && (
+              {!results && (
                 <>
                   <div className='border-b-[1px] border-gray-300 dark:border-gray-600 mx-4 mt-2'>
                     <h2 className='text-lg font-bold text-gray-800 dark:text-gray-200 poppins-bold'>Global Chat</h2>
@@ -451,8 +449,7 @@ export const HomePage: React.FC = () => {
                 </>
               )}
 
-              {/* Display users */}
-              {users.length > 0 && !results.length ? (
+              {users.length > 0 && !results ? (
                 <>
                   <div className='border-b-[1px] border-gray-300 dark:border-gray-600 mx-4 mt-5'>
                     <h2 className='text-lg font-bold text-gray-800 dark:text-gray-200 poppins-bold'>Chats</h2>
@@ -460,7 +457,7 @@ export const HomePage: React.FC = () => {
                   <UsersList users={users} activeChatId={activeChatId} onToggleChat={handleToggleChat} />
                 </>
               ) : (
-                !results.length && (
+                !results && (
                   <p className='text-gray-500 text-center px-6 mt-10'>
                     Start a conversation by searching for a user or clicking on the global chat.
                   </p>
